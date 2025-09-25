@@ -1,0 +1,35 @@
+# THIS DOCKER FILE IS FOR MYSQL DATABSE AND WEAVIATE DATABASE.
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: mysql-container
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: rootpassword
+      MYSQL_DATABASE: underwritex
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+
+  weaviate:
+    image: cr.weaviate.io/semitechnologies/weaviate:1.24.3
+    restart: always
+    ports:
+      - "8080:8080"
+    environment:
+      QUERY_DEFAULTS_LIMIT: 25
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: 'true'
+      PERSISTENCE_DATA_PATH: '/var/lib/weaviate'
+      DEFAULT_VECTORIZER_MODULE: 'text2vec-openai'
+      ENABLE_MODULES: 'text2vec-openai'
+      CLUSTER_HOSTNAME: 'node1'
+      OPENAI_APIKEY: "${OPENAI_API_KEY}"
+    volumes:
+      - weaviate_data:/var/lib/weaviate
+
+volumes:
+  mysql_data:
+  weaviate_data:

@@ -1,0 +1,174 @@
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { Worker } from 'node:worker_threads';
+import weaviateClient from '../../config/weaviate.js';
+import { constants } from '../Common/constants.js';
+import dbOperation from '../Common/dbOperation.js';
+import { responseCode, responseMsg } from '../Common/response.js';
+import generateUniqueId from '../Common/uniqueIdGenerator.js';
+import utils from '../Common/utils.js';
+import uploadHelper from '../Helper/upload.helper.js';
+import { DocumentModel } from '../Model/index.js';
+import createWeaviateClasses from '../Model/Weaviate/createClass.js';
+import vactorOperations from '../Model/Weaviate/vactorOperations.js';
+import documentRepository from '../Repository/document.repository.js';
+import userRepository from '../Repository/user.repository.js';
+
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = dirname(__filename);
+const handleChatUploadshandParsingData = async (files, body, res) => {
+    const userId = body.userId;
+    
+    try {
+
+        if(utils.isBlank(userId) === true) {
+            return utils.sendFailedResponse(res, responseCode.BAD_REQUEST, 'Please Provide userId.');
+        }
+
+        const existingUser = await userRepository.getUserById(userId);
+        
+        if (!existingUser) {
+            return utils.sendFailedResponse(res, responseCode.NOT_ALLOWED, responseMsg.USER_NOT_FOUND);
+        }
+
+        if (!files || files.length === 0) {
+            return utils.sendFailedResponse(res, responseCode.BAD_REQUEST, 'No files uploaded. Use field name \'files\'.');
+        }
+
+        
+        const results = [];
+        const vactorClassName = generateUniqueId('Deals');
+        
+        await createWeaviateClasses(weaviateClient, vactorClassName);
+        
+        for (const file of files) {
+
+            const fileContentObj = await uploadHelper.fetchFileContents(file);
+
+            await vactorOperations.saveDataIntoClass(fileContentObj, userId, vactorClassName);
+
+            const s3URL = await uploadHelper.saveFilesToS3(file);
+
+            results.push({cloudUrl: s3URL, vactorClassName});
+        }
+
+        return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.DOCUMENT_UPLOAD_SUCCESS, results);
+        
+    } catch (error) {
+        console.error(error);
+        return utils.sendFailedResponse(res, responseCode.INTERNAL_SERVER_ERROR, responseMsg.INTERNAL_SERVER_ERROR);
+    } finally {
+        uploadHelper.deleteFileIfExists();
+    }
+};
+
+
+const handleSavingData = async (body, res) => {
+    const {userId, files} = body;
+
+    try {
+        const dbObjectArray = []; 
+
+        for(const file of files) {
+
+            const {cloudUrl, vactorClassName} = file;
+
+            // Get the file name from URL
+            const fileName = cloudUrl.substring(cloudUrl.lastIndexOf('/') + 1);
+
+            // Get the file extension
+            const fileExt = fileName.substring(fileName.lastIndexOf('.'));
+            const id = generateUniqueId('Docs');
+
+            const document = {
+                id,
+                userId,
+                dealsId: vactorClassName,
+                fileName,
+                contantType: fileExt,
+                cloudUrl,
+                vactorClassName,
+            };
+
+            utils.updateTimeInObject(constants.FALSE, document);
+
+            const dbObject = {
+                data: document,
+                model:DocumentModel,
+                type: constants.INSERT,
+            };
+
+            dbObjectArray.push(dbObject);
+
+        }
+        
+        const result = await dbOperation.saveOrUpdateMany(dbObjectArray);
+
+        return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.SUCCESS, result);
+
+    } catch (error) {
+        console.error(error);
+        return utils.sendFailedResponse(res, responseCode.INTERNAL_SERVER_ERROR, responseMsg.INTERNAL_SERVER_ERROR);
+    }
+};
+
+const fetchParsedData = async (body, res) => {
+    const {userId, fileIds, vactorClassName} = body;
+
+    const results = {};
+
+    try {
+
+        const fileDetails = [];
+
+        for(const documentId of fileIds) {
+            
+            const documentData = await documentRepository.getDocumentById(documentId);
+            
+            const cloudUrl = documentData.cloudUrl;            
+
+            const contantObject = {
+                documentId,
+                vactorClassName: documentData.vactorClassName,
+                cloudUrl,
+                fileName: documentData.fileName,
+            };
+
+            fileDetails.push(contantObject);
+        }
+
+
+        const chunks = await vactorOperations.fetchAllChunks(vactorClassName);
+
+        results.fileDetails = fileDetails;
+        results.chunks = chunks;
+
+
+        const dealsData = {
+            id: vactorClassName,
+            userId,
+        };
+        utils.updateTimeInObject(constants.FALSE,dealsData);    
+
+        const url = resolve(__dirname, '../Helper/saveDealsWroker.helper.js');
+
+        const worker = new Worker( url, {
+            workerData: { dealsData, chunks },
+        });
+
+        worker.on('message', (msg) => console.log(msg));
+        worker.on('error', (err) => console.error(err));
+        worker.on('exit', (code) => {
+            if (code !== 0) {console.error(`Worker stopped with exit code ${code}`);}
+        });
+
+        return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.DOCUMENT_UPLOAD_SUCCESS, results);
+    } catch (error) {
+        console.error(error);
+        return utils.sendFailedResponse(res, responseCode.INTERNAL_SERVER_ERROR, responseMsg.INTERNAL_SERVER_ERROR);
+    }
+
+} ;
+
+export default {handleChatUploadshandParsingData, handleSavingData, fetchParsedData};

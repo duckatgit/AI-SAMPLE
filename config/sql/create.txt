@@ -1,0 +1,76 @@
+CREATE TABLE `users` (
+  `id` VARCHAR(100) NOT NULL,
+  `name` VARCHAR(100) NOT NULL,
+  `email` VARCHAR(100) NOT NULL,
+  `password` VARCHAR(255) DEFAULT NULL,
+  `userRole` VARCHAR(50) NOT NULL,
+  `provider` VARCHAR(50) DEFAULT NULL,
+  `providerId` VARCHAR(255) DEFAULT NULL,
+  `avatarUrl` VARCHAR(255) DEFAULT NULL,
+  `emailVerified` INT NOT NULL DEFAULT 0,
+  `verificationToken` TEXT DEFAULT NULL,
+  `verificationExpires` TIMESTAMP,
+  `isActive` INT NOT NULL DEFAULT 1,
+  `lastLoginAt` TIMESTAMP,
+  `createdOn` TIMESTAMP,
+  `modifiedOn` TIMESTAMP,
+  PRIMARY KEY (`id`)
+);
+
+CREATE TABLE `documents` (
+	`id` VARCHAR(100) NOT NULL,
+	`userId` VARCHAR(100) NOT NULL,
+	`dealsId` VARCHAR(100) NOT NULL,
+	`messageId` VARCHAR(100),
+	`fileName` VARCHAR(255) NOT NULL,
+	`contantType` VARCHAR(100) NOT NULL,
+	`cloudUrl` TEXT NOT NULL,
+	`vactorClassName` VARCHAR(255),
+	`createdOn` TIMESTAMP,
+  	`modifiedOn` TIMESTAMP,
+  PRIMARY KEY (`id`)
+);
+
+CREATE TABLE `dealsHeader` (
+	`id` VARCHAR(100) NOT NULL,
+	`userId` VARCHAR(100) NOT NULL,
+	`dealsName` VARCHAR(100),
+	`createdOn` TIMESTAMP,
+  	`modifiedOn` TIMESTAMP,
+  PRIMARY KEY (`id`)
+);
+
+CREATE TABLE `dealsItems` (
+	`id` VARCHAR(100) NOT NULL,
+	`dealsId` VARCHAR(100) NOT NULL,
+	`category` VARCHAR(100) NOT NULL,
+	`key` VARCHAR(100) NOT NULL,
+	`value` VARCHAR(100),
+	`createdOn` TIMESTAMP,
+  	`modifiedOn` TIMESTAMP,
+  PRIMARY KEY (`id`)
+);
+
+CREATE TABLE `chat` (
+  `id` VARCHAR(100) NOT NULL,
+  `userId` VARCHAR(100) NOT NULL,
+  `dealsId` VARCHAR(100),
+  `lastMessageAt` TIMESTAMP NULL DEFAULT NULL,
+  `isDeleted` INT DEFAULT 0,
+  `createdOn` TIMESTAMP,
+  `modifiedOn` TIMESTAMP,
+  PRIMARY KEY (`id`)
+);
+
+CREATE TABLE `message` (
+  `id` VARCHAR(100) NOT NULL,
+  `chatId` VARCHAR(100) NOT NULL,
+  `role` VARCHAR(50),
+  `text` LONGTEXT,
+  `createdOn` TIMESTAMP,
+  `modifiedOn` TIMESTAMP,
+  PRIMARY KEY (`id`)
+);
+
+
+

@@ -1,0 +1,40 @@
+import { constants } from './constants.js';
+
+export const responseCode = {
+    SUCCESS: 200,
+    BAD_REQUEST: 400,
+    UNAUTHORIZED: 401,
+    FORBIDDEN: 403,
+    NOT_FOUND: 404,
+    NOT_ALLOWED: 405,
+    ALREADY_EXIST:409,
+    VALIDATION_ERROR: 422,
+    INTERNAL_SERVER_ERROR: 500,
+};
+
+export const responseMsg = {
+    SUCCESS: 'Success',
+    BAD_REQUEST: 'Bad Request',
+    SIGN_UP_SUCCESS: 'Signup successful. Please check your email to confirm your account.',
+    AUTH_HEADER_MISSING: 'Authorization header missing',
+    AUTH_HEADER_INVALID: 'Invalid authorization header format',
+    INVALID_TOKEN: 'Invalid or expired token',
+    NOT_FOUND: 'Resourse Not Found.',
+    USER_NOT_FOUND: 'User Not Found.',
+    CHAT_NOT_FOUND: 'Chat Not Found.',
+    DEAL_NOT_FOUND: 'Deal Not Found.',
+    INTERNAL_SERVER_ERROR: 'Internal Server Error.',
+    EMAIL_ALREADY_EXIST: 'Email Already Exist in the System.',
+    EMAIL_NOT_PROVIDED: 'Please Provide Email Id.',
+    INVALID_EMAIL: 'Please Provide Valid Email Id.',
+    EMAIL_VERIFY_SUCCESS: 'Email verified successfully!',
+    CONFIRM_PASSWORD_NOT_MATCHED: 'Password and Confirm Password not matched.',
+    PASSWORD_LENGTH_ERROR: `Password must have atleast ${constants.PASSWORD_MAX_LENGTH} characters.`,
+    SIGN_IN_ERROR: 'Either Email or Password is incorrect.',
+    USER_NOT_VERIFY: 'User Verification is Pendig.',
+    DETAILS_REQUIRED: 'Please Fill Required Details.',
+    LINK_EXPIRED: 'Link Expired',
+    PASSWORD_RESET_MAIL_SUCCESS: 'Password Reset Email Sent',
+    PASSWORD_RESET_SUCCESS: 'Password Reset Successfully.',
+    DOCUMENT_UPLOAD_SUCCESS: 'Document Uploaded Successfully.',
+};
