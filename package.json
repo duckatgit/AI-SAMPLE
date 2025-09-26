@@ -1,11 +1,11 @@
 {
   "name": "underwritex_ai_backend",
   "version": "1.0.0",
-  "main": "index.js",
+  "main": "server.js",
   "type": "module",
   "scripts": {
     "test": "echo \"Error: no test specified\" && exit 1",
-    "dev": "nodemon src/index.js"
+    "dev": "nodemon --legacy-watch --signal SIGTERM src/server.js"
   },
   "author": "",
   "license": "ISC",

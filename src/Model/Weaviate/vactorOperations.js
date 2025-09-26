@@ -3,7 +3,7 @@ import { constants } from '../../Common/constants.js';
 
 
 const createContantObject = (
-    chatId = '',
+    dealId = '',
     title = '',
     docName = '',
     fileType = '',
@@ -16,7 +16,7 @@ const createContantObject = (
     const { parentFolder = '', documentSummary = '', uniqueId = '' } = options;
 
     return {
-        chatId: String(chatId),
+        dealId: String(dealId),
         title: title?.trim() || 'Untitled',
         parentCollection: parentFolder,
         file_type: fileType || 'unknown',
@@ -33,26 +33,31 @@ const createContantObject = (
 
 const saveDataIntoClass = async (fileData, userId, classId) => {
   
-    const { filePath, fileName, fileType, text } = fileData;
+    const { fileName, fileType, text, url } = fileData;
     const className = classId;
 
     // Safety: ensure it's always a string
     const cleanText = typeof text === 'string' ? text : JSON.stringify(text || '');
 
     const chunkSize = 3000; // chars, not words
+    const overlap = 300;
+    let start = 0;
+    let count = 0;
 
-    for (let i = 0; i < cleanText.length; i += chunkSize) {
-        const chunk = cleanText.slice(i, i + chunkSize);
-        if (!chunk) {continue;}
-        const count = Math.floor(i / chunkSize);
+    while (start < text.length) {
+        const end = Math.min(start + chunkSize, text.length);
+        const chunk = cleanText.slice(start, end);
+        start += chunkSize - overlap;
+
+        console.log('>>>>>>>>>>>>>>>>>>>chunkSize: ', chunk.length);
 
         const dataObj = createContantObject(
-            constants.BLANK,
+            classId,
             fileName,
             fileName,
             fileType,
-            filePath,
-            count,
+            url,
+            count++,
             chunk,
             userId,
         );
@@ -63,6 +68,7 @@ const saveDataIntoClass = async (fileData, userId, classId) => {
             console.error(`Failed to save chunk #${count} of ${fileName}:`, err.message);
             // continue with next chunk
         }
+
     }
 };
 
@@ -82,78 +88,83 @@ const addObjectToDB = async (dataObj, className) => {
 
 const retrieveRelevantChunks = async (
     query,
-    chatId,
-    urls, // can be one or many
-    className = 'Article_123456',
+    dealId,
+    className,
 ) => {
     try {
         let graphqlQuery = client.graphql
             .get()
-            .withClassName(`Global_${className}`)
+            .withClassName(className)
             .withHybrid({
                 query,
-                alpha: 0.7, // tuned semantic vs keyword balance
+                alpha: 0.7, // balance semantic vs keyword
             })
             .withLimit(5)
             .withFields(`
-        chatId
-        title
-        content
-        url
+        about
         chunk_index
-        file_type
+        content
+        dealId
         file_title
-        _additional { score explainScore }
+        file_type
+        parentCollection
+        title
+        unique_id
+        url
+        userId
+        _additional { score }
       `);
 
-        // Build where filter dynamically
+        // Build where filter
         const whereFilter = {
             operator: 'And',
             operands: [
                 {
                     operator: 'Equal',
-                    path: ['chatId'],
-                    valueString: chatId,
+                    path: ['dealId'],
+                    valueString: dealId,
                 },
             ],
         };
 
-        // Add single or multiple docName conditions
-        if (urls) {
-            if (Array.isArray(urls)) {
-                whereFilter.operands.push({
-                    operator: 'Or',
-                    operands: urls.map((d) => ({
-                        operator: 'Equal',
-                        path: ['url'],
-                        valueString: d,
-                    })),
-                });
-            } else {
-                whereFilter.operands.push({
-                    operator: 'Equal',
-                    path: ['url'],
-                    valueString: urls,
-                });
-            }
-        }
+        // // Add single or multiple URL conditions
+        // if (urls) {
+        //     if (Array.isArray(urls)) {
+        //         whereFilter.operands.push({
+        //             operator: 'Or',
+        //             operands: urls.map((u) => ({
+        //                 operator: 'Equal',
+        //                 path: ['url'],
+        //                 valueString: u,
+        //             })),
+        //         });
+        //     } else {
+        //         whereFilter.operands.push({
+        //             operator: 'Equal',
+        //             path: ['url'],
+        //             valueString: urls,
+        //         });
+        //     }
+        // }
 
         graphqlQuery = graphqlQuery.withWhere(whereFilter);
 
         const response = await graphqlQuery.do();
-
-        const docs =
-            response?.data?.Get?.[`Global_${className}`] || [];
+        const docs = response?.data?.Get?.[className] || [];
 
         // Sort by relevance
         docs.sort((a, b) => b._additional.score - a._additional.score);
+
+        // Combine content of top 5
         const context = docs.slice(0, 5).map(c => c.content).join('\n---\n');
+
         return context;
     } catch (err) {
         console.error('Weaviate retrieval error:', err);
-        // throw err;
+        throw err;
     }
 };
+
 
 /**
  * Fetch all objects of a given class from Weaviate and parse them

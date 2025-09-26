@@ -17,6 +17,8 @@ function verifyJWT(req, res, next) {
             return utils.sendFailedResponse(res, responseCode.BAD_REQUEST, responseMsg.AUTH_HEADER_MISSING);
         }
 
+        console.log('>>>>>>>>>>>>>>authHeader: ', authHeader);
+
         const parts = authHeader.split(' ');
         if (parts.length !== 2 || parts[0] !== 'Bearer') {
             return utils.sendFailedResponse(res, responseCode.BAD_REQUEST, responseMsg.AUTH_HEADER_INVALID);
