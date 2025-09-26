@@ -78,6 +78,37 @@ Instructions:
     return result;
 }; 
 
+const getFileDetails = async (fileContent, fineName) => {
+    const prompt = `
+        You are a developer analyzing a file to understand its contents. Your goal is to identify:  
+
+        1. The **nature/type of data** (e.g., financial, legal, T12, financial statement, survey, inventory, etc.)  
+        2. The **purpose of the data** (e.g., cash flow calculation, income tax filing, reference for a legal case, reporting, forecasting, etc.)  
+
+        You are provided with:  
+        - **File Name:** ${fineName}  
+        - **File Content (as string):** ${fileContent}  
+
+        Analyze the content carefully and provide a concise answer in this JSON format:  
+
+        {
+        "nature": "<type of data>",
+        "purpose": "<purpose of the data>"
+        }  
+
+        Only provide the JSON as output without any extra explanation.
+    `;
+
+    const aiResponse = await getAIResponse(prompt);
+
+    console.log(aiResponse);
+
+    return aiResponse;
+    
+};
+
+
+
 const getAIResponse = async (prompt) => {
     const completion = await openai.chat.completions.create({
         model: 'gpt-4o-mini', // or "gpt-4o" / "gpt-5" if available
@@ -105,4 +136,4 @@ const getFormattedString = (vactorObj) => {
 
 
 
-export default {getDealsReport, getFormattedString, processChatMessage};
+export default {getDealsReport, getFormattedString, processChatMessage, getFileDetails};

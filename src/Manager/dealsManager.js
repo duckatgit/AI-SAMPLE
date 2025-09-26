@@ -23,7 +23,7 @@ const getDealData = async (body, res) => {
         const existingDeal = await dealsRepository.getByCondition({id:dealsId, userId});
 
         if (!existingDeal) {
-            return utils.sendFailedResponse(res, responseCode.NOT_FOUND, responseMsg.DEAL_NOT_FOUND);
+            return utils.sendFailedResponse(res,  responseCode.NOT_FOUND, responseMsg.DEAL_NOT_FOUND);
         }
 
         const dealsItemsDBList = await dealsRepository.getDealsItems(dealsId);
@@ -36,7 +36,6 @@ const getDealData = async (body, res) => {
 
         return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.SUCCESS, result);
 
-        
     } catch (error) {
         console.error(error);
         return utils.sendFailedResponse(res, responseCode.INTERNAL_SERVER_ERROR, responseMsg.INTERNAL_SERVER_ERROR);

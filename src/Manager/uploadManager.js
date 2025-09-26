@@ -17,6 +17,8 @@ import userRepository from '../Repository/user.repository.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+
 const handleChatUploadshandParsingData = async (files, body, res) => {
     const userId = body.userId;
     
@@ -38,22 +40,34 @@ const handleChatUploadshandParsingData = async (files, body, res) => {
 
         
         const results = [];
-        const vactorClassName = generateUniqueId('Deals');
-        
-        await createWeaviateClasses(weaviateClient, vactorClassName);
-        
+        // const vactorClassName = generateUniqueId('Deals');
+        let textContant = '';
+
+        // await createWeaviateClasses(weaviateClient, vactorClassName);
+
         for (const file of files) {
+
+            // const s3URL = await uploadHelper.saveFilesToS3(file);
 
             const fileContentObj = await uploadHelper.fetchFileContents(file);
 
-            await vactorOperations.saveDataIntoClass(fileContentObj, userId, vactorClassName);
+            console.log(fileContentObj);
 
-            const s3URL = await uploadHelper.saveFilesToS3(file);
+            // fileContentObj.url = s3URL;
 
-            results.push({cloudUrl: s3URL, vactorClassName});
+            // await vactorOperations.saveDataIntoClass(fileContentObj, userId, vactorClassName);
+            
+            // textContant+=fileContentObj.text;
+
+            // results.push({cloudUrl: s3URL, vactorClassName});
         }
 
+        // if(utils.isBlank(textContant) === false) {
+        //     sendTasktoWorkers(userId, vactorClassName, textContant);
+        // }
+
         return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.DOCUMENT_UPLOAD_SUCCESS, results);
+
         
     } catch (error) {
         console.error(error);
@@ -144,25 +158,6 @@ const fetchParsedData = async (body, res) => {
         results.fileDetails = fileDetails;
         results.chunks = chunks;
 
-
-        const dealsData = {
-            id: vactorClassName,
-            userId,
-        };
-        utils.updateTimeInObject(constants.FALSE,dealsData);    
-
-        const url = resolve(__dirname, '../Helper/saveDealsWroker.helper.js');
-
-        const worker = new Worker( url, {
-            workerData: { dealsData, chunks },
-        });
-
-        worker.on('message', (msg) => console.log(msg));
-        worker.on('error', (err) => console.error(err));
-        worker.on('exit', (code) => {
-            if (code !== 0) {console.error(`Worker stopped with exit code ${code}`);}
-        });
-
         return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.DOCUMENT_UPLOAD_SUCCESS, results);
     } catch (error) {
         console.error(error);
@@ -170,5 +165,27 @@ const fetchParsedData = async (body, res) => {
     }
 
 } ;
+
+const sendTasktoWorkers = (userId, vactorClassName, textContent) => {
+    const dealsData = {
+        id: vactorClassName,
+        userId,
+    };
+    utils.updateTimeInObject(constants.FALSE,dealsData);    
+
+    const url = resolve(__dirname, '../Helper/saveDealsWroker.helper.js');
+
+    const worker = new Worker( url, {
+        workerData: { dealsData, textContent },
+    });
+
+    worker.on('message', (msg) => console.log(msg));
+    worker.on('error', (err) => console.error(err));
+    worker.on('exit', (code) => {
+        if (code !== 0) {console.error(`Worker stopped with exit code ${code}`);}
+    });
+};
+
+
 
 export default {handleChatUploadshandParsingData, handleSavingData, fetchParsedData};

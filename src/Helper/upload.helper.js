@@ -6,6 +6,7 @@ import xlsx from 'xlsx';
 import pdfParser from 'pdf-parse/lib/pdf-parse.js';
 import axios from 'axios';
 import { constants } from '../Common/constants.js';
+import aiOperationsHelper from './aiOperations.helper.js';
 
 
 const fetchFileContents = async (file) => {
@@ -16,22 +17,22 @@ const fetchFileContents = async (file) => {
     const fileName = file.filename;
     const contentType = file.mimetype;
     let text = '';
+    let purpose = '';
 
     try {
         if (contentType === 'application/pdf') {
-            const fileBuffer = await fs.readFile(filePath);
-            const pdfData = await pdfParser(fileBuffer);
-            text = `${pdfData.text}`;
+            text = await fetchContantsFromPDF(filePath);
+
+            purpose = await aiOperationsHelper.getFileDetails(text, fileName);
+
         }else if(contentType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
-            contentType === 'application/vnd.ms-excel' || contentType === 'application/csv' || contentType === 'text/csv'){
-            const workbook = xlsx.readFile(filePath);
-            workbook.SheetNames.forEach((sheetName) => {
-                const sheet = workbook.Sheets[sheetName];
-                const sheetData = xlsx.utils.sheet_to_json(sheet, { header: 1 });
-                sheetData.forEach((row) => {
-                    text += row.join(' ') + ' ';
-                });
-            });
+            contentType === 'application/vnd.ms-excel' || 
+            contentType === 'application/csv' || 
+            contentType === 'text/csv'
+        ){
+            text = fetchContantsFromExcel(filePath);
+
+            purpose = await aiOperationsHelper.getFileDetails(text, fileName);
         }else {
             console.warn('Unsupported content type:', contentType);
             text = '';
@@ -39,6 +40,8 @@ const fetchFileContents = async (file) => {
         
     } catch (error) {
         console.error('Error extracting text from document:', error);
+        throw error;
+        
     }
 
     return {
@@ -46,8 +49,40 @@ const fetchFileContents = async (file) => {
         fileName,
         fileType: contentType,
         text,
+        purpose,
     };
 
+};
+
+const fetchContantsFromExcel = (filePath) => {
+    try {
+        const workbook = xlsx.readFile(filePath);
+        let text = constants.BLANK;
+        
+        workbook.SheetNames.forEach((sheetName) => {
+            const sheet = workbook.Sheets[sheetName];
+            const sheetData = xlsx.utils.sheet_to_json(sheet, { header: 1 });
+            sheetData.forEach((row) => {
+                text += row.join(' ') + ' ';
+            });
+        });
+
+        return text;
+    } catch (error) {
+        console.error('Error extracting text from document:', error);
+        throw error;  
+    }
+};
+
+const fetchContantsFromPDF = async (filePath) => {
+    try {
+        const fileBuffer = await fs.readFile(filePath);
+        const pdfData = await pdfParser(fileBuffer);
+        return `${pdfData.text}`;
+    } catch (error) {
+        console.error('Error extracting text from document:', error);
+        throw error;   
+    }
 };
 
 const saveFilesToS3 = async(file) => {
@@ -76,9 +111,6 @@ const saveFilesToS3 = async(file) => {
 
     } catch (error) {
         console.error(`Error processing file ${filePath}:`, error);
-    } finally {
-        // Delete local file
-        await fs.unlink(filePath);
     }
 };
 

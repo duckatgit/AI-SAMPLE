@@ -8,9 +8,9 @@ import { parentPort, workerData } from 'node:worker_threads';
 
 (async () => {
     try {
-        const { dealsData, chunks } = workerData;
+        const { dealsData, textContent } = workerData;
         
-        await saveDealsAndDealsItems(dealsData, chunks);
+        await saveDealsAndDealsItems(dealsData, textContent);
         
         parentPort.postMessage({ status: 'success' });
     } catch (err) {
@@ -20,15 +20,15 @@ import { parentPort, workerData } from 'node:worker_threads';
 
 
 
-async function saveDealsAndDealsItems(dealsData, chunks) {
+async function saveDealsAndDealsItems(dealsData, textContent) {
     try {
         console.log('Start of Function...');
 
-        const formattedString = await aiOperationsHelper.getFormattedString(chunks);
+        // const formattedString = await aiOperationsHelper.getFormattedString(chunks);
 
         console.log('Send formattedChunks to OpenAI...');
 
-        const aiResponse = await aiOperationsHelper.getDealsReport(formattedString);
+        const aiResponse = await aiOperationsHelper.getDealsReport(textContent);
 
         console.log('Response Received From OpenAI...');
         

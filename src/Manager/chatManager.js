@@ -1,15 +1,15 @@
+import { constants } from '../Common/constants.js';
+import dbOperation from '../Common/dbOperation.js';
 import { responseCode, responseMsg } from '../Common/response.js';
+import generateUniqueId from '../Common/uniqueIdGenerator.js';
 import utils from '../Common/utils.js';
+import aiOperationsHelper from '../Helper/aiOperations.helper.js';
+import chatHelper from '../Helper/chat.helper.js';
+import { ChatModel } from '../Model/index.js';
+import vactorOperations from '../Model/Weaviate/vactorOperations.js';
+import chatRepository from '../Repository/chat.repository.js';
 import dealsRepository from '../Repository/deals.repository.js';
 import userRepository from '../Repository/user.repository.js';
-import generateUniqueId from '../Common/uniqueIdGenerator.js';
-import { constants } from '../Common/constants.js';
-import vactorOperations from '../Model/Weaviate/vactorOperations.js';
-import aiOperationsHelper from '../Helper/aiOperations.helper.js';
-import { ChatModel, MessageModel } from '../Model/index.js';
-import dbOperation from '../Common/dbOperation.js';
-import chatRepository from '../Repository/chat.repository.js';
-import chatHelper from '../Helper/chat.helper.js';
 
 
 const startNewChat = async (body, res) => {
@@ -45,45 +45,25 @@ const startNewChat = async (body, res) => {
         type: constants.INSERT,
     };
 
-    const chunks = await vactorOperations.fetchAllChunks(dealsId);
+    const chunks = await vactorOperations.retrieveRelevantChunks( currentMessage, dealsId, dealsId);
 
-    const formattedString = await aiOperationsHelper.getFormattedString(chunks);
-
-    const currentReply = await aiOperationsHelper.processChatMessage(currentMessage, formattedString, []);
+    const currentReply = await aiOperationsHelper.processChatMessage(currentMessage, chunks, []);
 
     const [result] = await dbOperation.saveOrUpdateOne(chatDBObj); 
-
-    console.log(result);
     
     const dBArray = [];
 
     const messageIdUser = generateUniqueId('Message');
 
-    dBArray.push({
-        data: {
-            id: messageIdUser,
-            chatId,
-            role: constants.USER,
-            text: currentMessage,
-            ...utils.updateTimeInObject(constants.FALSE, {}), 
-        },
-        model: MessageModel,
-        type: constants.INSERT,
-    });
+    const userMsgDBObj = chatHelper.createMessageDBObject(messageIdUser, chatId, constants.USER, currentMessage, constants.INSERT);
+
+    dBArray.push(userMsgDBObj);
 
     const messageIdAssistant = generateUniqueId('Message');
 
-    dBArray.push({
-        data: {
-            id: messageIdAssistant,
-            chatId,
-            role: constants.ASSISTANT,
-            text: currentReply,
-            ...utils.updateTimeInObject(constants.FALSE, {}), 
-        },
-        model: MessageModel,
-        type: constants.INSERT,
-    });
+    const assistantMsgDBObj = chatHelper.createMessageDBObject(messageIdAssistant, chatId, constants.ASSISTANT, currentReply, constants.INSERT);
+
+    dBArray.push(assistantMsgDBObj);
 
     await dbOperation.saveOrUpdateMany(dBArray);
 
@@ -107,14 +87,7 @@ const handleSendMessage = async (body, res) => {
         return utils.sendFailedResponse(res, responseCode.NOT_FOUND, responseMsg.CHAT_NOT_FOUND);
     }
 
-    const messageHistory = await chatHelper.getMessageHistory(existingChat.id);
-
-    const chunks = await vactorOperations.fetchAllChunks(existingChat.dealsId);
-
-    const formattedString = await aiOperationsHelper.getFormattedString(chunks);
-
-    const currentReply = await aiOperationsHelper.processChatMessage(currentMessage, formattedString, messageHistory);
-
+    // Updating Existing Chat Last Message
     existingChat.lastMessageAt = Date.now();
     existingChat.modifiedOn = Date.now();
 
@@ -128,33 +101,28 @@ const handleSendMessage = async (body, res) => {
 
     dBArray.push(dbObject);
 
+    // Saving UserMessage
     const messageIdUser = generateUniqueId('Message');
 
-    dBArray.push({
-        data: {
-            id: messageIdUser,
-            chatId,
-            role: constants.USER,
-            text: currentMessage,
-            ...utils.updateTimeInObject(constants.FALSE, {}), 
-        },
-        model: MessageModel,
-        type: constants.INSERT,
-    });
+    const userMsgDBObj = chatHelper.createMessageDBObject(messageIdUser, chatId, constants.USER, currentMessage, constants.INSERT);
 
+    dBArray.push(userMsgDBObj);
+
+    // Getting Reply
+
+    const messageHistory = await chatHelper.getMessageHistory(existingChat.id);
+
+    const chunks = await vactorOperations.retrieveRelevantChunks( currentMessage, existingChat.dealsId, existingChat.dealsId);
+
+    const currentReply = await aiOperationsHelper.processChatMessage(currentMessage, chunks, messageHistory);
+
+
+    // Saving AssistantMessage
     const messageIdAssistant = generateUniqueId('Message');
 
-    dBArray.push({
-        data: {
-            id: messageIdAssistant,
-            chatId,
-            role: constants.ASSISTANT,
-            text: currentReply,
-            ...utils.updateTimeInObject(constants.FALSE, {}), 
-        },
-        model: MessageModel,
-        type: constants.INSERT,
-    });
+    const assistantMsgDBObj = chatHelper.createMessageDBObject(messageIdAssistant, chatId, constants.ASSISTANT, currentReply, constants.INSERT);
+
+    dBArray.push(assistantMsgDBObj);
 
     await dbOperation.saveOrUpdateMany(dBArray);
 

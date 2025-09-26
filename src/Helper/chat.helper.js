@@ -1,4 +1,6 @@
 import { constants } from '../Common/constants.js';
+import utils from '../Common/utils.js';
+import { MessageModel } from '../Model/index.js';
 import chatRepository from '../Repository/chat.repository.js';
 
 const getMessageHistory = async (chatId) => {
@@ -26,5 +28,17 @@ const formetChatHistory = (chatHistory = []) => {
 
 };
 
+const createMessageDBObject = (messageId, chatId, role, text, dbOperationType) => {
+    const data = { id: messageId, chatId, role, text};
 
-export default {getMessageHistory, formetChatHistory};
+    utils.updateTimeInObject(constants.FALSE, data);
+
+    return {
+        data,
+        model: MessageModel,
+        type: dbOperationType,
+    };
+};
+
+
+export default {getMessageHistory, formetChatHistory, createMessageDBObject};
