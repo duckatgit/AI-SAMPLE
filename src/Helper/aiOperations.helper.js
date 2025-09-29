@@ -79,6 +79,9 @@ Instructions:
 }; 
 
 const getFileDetails = async (fileContent, fineName) => {
+    const natureEnum = ['FINANCIAL STATEMENT', 'LEGAL', 'MEMORANDUM', 'RENT ROLL','OTHER'];
+
+
     const prompt = `
         You are a developer analyzing a file to understand its contents. Your goal is to identify:  
 
@@ -87,7 +90,11 @@ const getFileDetails = async (fileContent, fineName) => {
 
         You are provided with:  
         - **File Name:** ${fineName}  
-        - **File Content (as string):** ${fileContent}  
+        - **File Content (as string):** ${fileContent} 
+        
+        ### Allowed values:
+        - **Nature (type of data)** must be one of:
+        ${natureEnum}
 
         Analyze the content carefully and provide a concise answer in this JSON format:  
 
@@ -101,20 +108,15 @@ const getFileDetails = async (fileContent, fineName) => {
 
     const aiResponse = await getAIResponse(prompt);
 
-    console.log(aiResponse);
-
     return aiResponse;
     
 };
 
-
-
 const getAIResponse = async (prompt) => {
     const completion = await openai.chat.completions.create({
         model: 'gpt-4o-mini', // or "gpt-4o" / "gpt-5" if available
-        messages: [{ role: 'user', content: prompt }],
+        messages: [{ role: 'system', content: prompt }],
     });
-    console.log(completion);
     const result = completion.choices[0].message.content;
     return result;
 };
@@ -136,4 +138,9 @@ const getFormattedString = (vactorObj) => {
 
 
 
-export default {getDealsReport, getFormattedString, processChatMessage, getFileDetails};
+export default {
+    getDealsReport, 
+    getFormattedString, 
+    processChatMessage, 
+    getFileDetails,
+};

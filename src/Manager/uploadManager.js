@@ -13,6 +13,7 @@ import createWeaviateClasses from '../Model/Weaviate/createClass.js';
 import vactorOperations from '../Model/Weaviate/vactorOperations.js';
 import documentRepository from '../Repository/document.repository.js';
 import userRepository from '../Repository/user.repository.js';
+import cashFlowHelper from '../Helper/cashFlow.helper.js';
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -40,31 +41,33 @@ const handleChatUploadshandParsingData = async (files, body, res) => {
 
         
         const results = [];
-        // const vactorClassName = generateUniqueId('Deals');
+        const vactorClassName = generateUniqueId('Deals');
         let textContant = '';
 
-        // await createWeaviateClasses(weaviateClient, vactorClassName);
+        await createWeaviateClasses(weaviateClient, vactorClassName);
 
         for (const file of files) {
 
-            // const s3URL = await uploadHelper.saveFilesToS3(file);
+            const s3URL = await uploadHelper.saveFilesToS3(file);
 
             const fileContentObj = await uploadHelper.fetchFileContents(file);
 
-            console.log(fileContentObj);
+            fileContentObj.url = s3URL;
 
-            // fileContentObj.url = s3URL;
+            await vactorOperations.saveDataIntoClass(fileContentObj, userId, vactorClassName);
 
-            // await vactorOperations.saveDataIntoClass(fileContentObj, userId, vactorClassName);
+            if(fileContentObj.purpose.nature === constants.FINANCIAL_STATEMENT) {
+                await cashFlowHelper.saveFinancialStatement(fileContentObj.textJson, vactorClassName);
+            }
             
-            // textContant+=fileContentObj.text;
+            textContant+=fileContentObj.text;
 
-            // results.push({cloudUrl: s3URL, vactorClassName});
+            results.push({cloudUrl: s3URL, vactorClassName});
         }
 
-        // if(utils.isBlank(textContant) === false) {
-        //     sendTasktoWorkers(userId, vactorClassName, textContant);
-        // }
+        if(utils.isBlank(textContant) === false) {
+            sendTasktoWorkers(userId, vactorClassName, textContant);
+        }
 
         return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.DOCUMENT_UPLOAD_SUCCESS, results);
 

@@ -49,8 +49,6 @@ const saveDataIntoClass = async (fileData, userId, classId) => {
         const chunk = cleanText.slice(start, end);
         start += chunkSize - overlap;
 
-        console.log('>>>>>>>>>>>>>>>>>>>chunkSize: ', chunk.length);
-
         const dataObj = createContantObject(
             classId,
             fileName,

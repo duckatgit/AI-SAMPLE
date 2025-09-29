@@ -17,22 +17,30 @@ const fetchFileContents = async (file) => {
     const fileName = file.filename;
     const contentType = file.mimetype;
     let text = '';
+    let textJson = null;
     let purpose = '';
 
     try {
         if (contentType === 'application/pdf') {
             text = await fetchContantsFromPDF(filePath);
 
-            purpose = await aiOperationsHelper.getFileDetails(text, fileName);
+            const aiResponse = await aiOperationsHelper.getFileDetails(text, fileName);
+
+            purpose = JSON.parse(aiResponse.replace(/```json/i, '').replace(/```/g, '').trim());
+
 
         }else if(contentType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
             contentType === 'application/vnd.ms-excel' || 
             contentType === 'application/csv' || 
             contentType === 'text/csv'
         ){
-            text = fetchContantsFromExcel(filePath);
+            const textObj = fetchContantsFromExcel(filePath);
+            text = textObj.text;
+            textJson = textObj.sheetData;
 
-            purpose = await aiOperationsHelper.getFileDetails(text, fileName);
+            const aiResponse = await aiOperationsHelper.getFileDetails(textObj.text, fileName);
+
+            purpose = JSON.parse(aiResponse.replace(/```json/i, '').replace(/```/g, '').trim());
         }else {
             console.warn('Unsupported content type:', contentType);
             text = '';
@@ -41,7 +49,6 @@ const fetchFileContents = async (file) => {
     } catch (error) {
         console.error('Error extracting text from document:', error);
         throw error;
-        
     }
 
     return {
@@ -49,6 +56,7 @@ const fetchFileContents = async (file) => {
         fileName,
         fileType: contentType,
         text,
+        textJson,
         purpose,
     };
 
@@ -58,16 +66,17 @@ const fetchContantsFromExcel = (filePath) => {
     try {
         const workbook = xlsx.readFile(filePath);
         let text = constants.BLANK;
+        let sheetData = constants.BLANK;
         
         workbook.SheetNames.forEach((sheetName) => {
             const sheet = workbook.Sheets[sheetName];
-            const sheetData = xlsx.utils.sheet_to_json(sheet, { header: 1 });
+            sheetData = xlsx.utils.sheet_to_json(sheet, { header: 1 });
             sheetData.forEach((row) => {
-                text += row.join(' ') + ' ';
+                text += row.join(' ') + '\n';
             });
         });
 
-        return text;
+        return {text, sheetData};
     } catch (error) {
         console.error('Error extracting text from document:', error);
         throw error;  

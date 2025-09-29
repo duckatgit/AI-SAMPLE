@@ -72,5 +72,19 @@ CREATE TABLE `message` (
   PRIMARY KEY (`id`)
 );
 
+CREATE TABLE monthlyTransaction (
+  `id` VARCHAR(100) NOT NULL,
+  `dealsId` VARCHAR(100) NOT NULL,
+  `type` VARCHAR(50),
+  `accountName` VARCHAR(50),
+  `parentAccountName` VARCHAR(50),
+  `transactionMonth` DATE NOT NULL,
+  amount DECIMAL(15,2) NOT NULL,
+  `createdOn` TIMESTAMP,
+  `modifiedOn` TIMESTAMP,
+  PRIMARY KEY (`id`)
+);
+
+
 
 
