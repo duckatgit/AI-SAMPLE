@@ -4,6 +4,7 @@ import { constants } from '../../Common/constants.js';
 
 const createContantObject = (
     dealId = '',
+    dealId = '',
     title = '',
     docName = '',
     fileType = '',
@@ -16,6 +17,7 @@ const createContantObject = (
     const { parentFolder = '', documentSummary = '', uniqueId = '' } = options;
 
     return {
+        dealId: String(dealId),
         dealId: String(dealId),
         title: title?.trim() || 'Untitled',
         parentCollection: parentFolder,
@@ -34,6 +36,7 @@ const createContantObject = (
 const saveDataIntoClass = async (fileData, userId, classId) => {
   
     const { fileName, fileType, text, url } = fileData;
+    const { fileName, fileType, text, url } = fileData;
     const className = classId;
 
     // Safety: ensure it's always a string
@@ -51,9 +54,12 @@ const saveDataIntoClass = async (fileData, userId, classId) => {
 
         const dataObj = createContantObject(
             classId,
+            classId,
             fileName,
             fileName,
             fileType,
+            url,
+            count++,
             url,
             count++,
             chunk,
@@ -66,6 +72,7 @@ const saveDataIntoClass = async (fileData, userId, classId) => {
             console.error(`Failed to save chunk #${count} of ${fileName}:`, err.message);
             // continue with next chunk
         }
+
 
     }
 };
@@ -88,19 +95,26 @@ const retrieveRelevantChunks = async (
     query,
     dealId,
     className,
+    dealId,
+    className,
 ) => {
     try {
         let graphqlQuery = client.graphql
             .get()
             .withClassName(className)
+            .withClassName(className)
             .withHybrid({
                 query,
+                alpha: 0.7, // balance semantic vs keyword
                 alpha: 0.7, // balance semantic vs keyword
             })
             .withLimit(5)
             .withFields(`
         about
+        about
         chunk_index
+        content
+        dealId
         content
         dealId
         file_title
@@ -111,14 +125,24 @@ const retrieveRelevantChunks = async (
         url
         userId
         _additional { score }
+        file_type
+        parentCollection
+        title
+        unique_id
+        url
+        userId
+        _additional { score }
       `);
 
+        // Build where filter
         // Build where filter
         const whereFilter = {
             operator: 'And',
             operands: [
                 {
                     operator: 'Equal',
+                    path: ['dealId'],
+                    valueString: dealId,
                     path: ['dealId'],
                     valueString: dealId,
                 },
@@ -144,24 +168,49 @@ const retrieveRelevantChunks = async (
         //         });
         //     }
         // }
+        // // Add single or multiple URL conditions
+        // if (urls) {
+        //     if (Array.isArray(urls)) {
+        //         whereFilter.operands.push({
+        //             operator: 'Or',
+        //             operands: urls.map((u) => ({
+        //                 operator: 'Equal',
+        //                 path: ['url'],
+        //                 valueString: u,
+        //             })),
+        //         });
+        //     } else {
+        //         whereFilter.operands.push({
+        //             operator: 'Equal',
+        //             path: ['url'],
+        //             valueString: urls,
+        //         });
+        //     }
+        // }
 
         graphqlQuery = graphqlQuery.withWhere(whereFilter);
 
         const response = await graphqlQuery.do();
+        const docs = response?.data?.Get?.[className] || [];
         const docs = response?.data?.Get?.[className] || [];
 
         // Sort by relevance
         docs.sort((a, b) => b._additional.score - a._additional.score);
 
         // Combine content of top 5
+
+        // Combine content of top 5
         const context = docs.slice(0, 5).map(c => c.content).join('\n---\n');
+
 
         return context;
     } catch (err) {
         console.error('Weaviate retrieval error:', err);
         throw err;
+        throw err;
     }
 };
+
 
 
 /**
