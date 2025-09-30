@@ -168,6 +168,16 @@ const utils = {
         return months;
     },
 
+    toCamelCase: (str) => {
+        return str
+            .toLowerCase()
+            .replace(/[^a-z0-9 ]+/g, ' ') // replace non-alphanumeric chars with space
+            .split(' ')
+            .filter(Boolean) // remove empty strings from multiple spaces
+            .map((word, idx) => idx === 0 ? word : word[0].toUpperCase() + word.slice(1))
+            .join('');
+    },
+
 };
 
 export default utils;

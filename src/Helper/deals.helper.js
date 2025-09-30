@@ -2,7 +2,6 @@ import { constants } from '../Common/constants.js';
 import generateUniqueId from '../Common/uniqueIdGenerator.js';
 import utils from '../Common/utils.js';
 import { DealsItemsModel } from '../Model/index.js';
-import chatRepository from '../Repository/chat.repository.js';
 import nativeRepository from '../Repository/native.repository.js';
 import chatHelper from './chat.helper.js';
 

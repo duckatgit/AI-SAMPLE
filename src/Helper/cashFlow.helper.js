@@ -4,7 +4,6 @@ import generateUniqueId from '../Common/uniqueIdGenerator.js';
 import utils from '../Common/utils.js';
 import { MonthlyTransactionModel } from '../Model/index.js';
 import monthlyTransactionRepositoty from '../Repository/monthlyTransaction.repositoty.js';
-import nativeRepository from '../Repository/native.repository.js';
 
 const saveFinancialStatement = async (textContant, dealsId) => {
     const parsedData = parseT12(textContant);
@@ -36,26 +35,114 @@ const saveFinancialStatement = async (textContant, dealsId) => {
     console.log('all Account Saved');
 };
 
+const generateCashFlow = async (dealsId, startMonth, endMonth) => {
+    const accountsTotal = await generateMonthWiseTotal(dealsId, startMonth, endMonth);
+    
+    const cashFlowPerforma = await generateCashFlowPerforma(accountsTotal);
+
+    return cashFlowPerforma;
+};
+
 /**
  * Generate cash flow from SQL-like data
  * @param {Array} rows - array of transaction objects from SQL
  * @returns {Object} cashFlow - aggregated cash flow by month and type
  */
-const generateCashFlow = async(dealsId, startMonth, endMonth) => {
+const generateMonthWiseTotal = async(dealsId, startMonth, endMonth) => {
     const months = utils.getMonthsArray(startMonth, endMonth);
 
-    months.forEach(async (month) => {
-        console.log(month);
+    const results = {
+        months: {}, // monthly breakdown
+        totals: {},  // overall totals per parentAccount
+    };
 
-        const monthlyTxn = await monthlyTransactionRepositoty.getTransactionByMonth(month);
-        
+    const totalObject = {
+        income: {},
+        expense: {},
+    };
+
+    try {
+
+        for(const month of months) {
+            const incomeTotal = {};
+            const expenseTotal = {};
+            let monthlySum = 0;
+
+            const filter = {
+                transactionMonth: `${month}-01`,
+                dealsId,
+            };
+
+            const monthlyTxn = await monthlyTransactionRepositoty.getAllTransactionsByMonth(filter);
+
+            monthlyTxn.forEach(t => {
+                const tranactionObj = t.toJSON();
+                const parent = utils.toCamelCase(tranactionObj.parentAccountName) || 'uncategorized';
+                const amount = Number(tranactionObj.amount);
+                const type = tranactionObj.type;
+
+                if(type === constants.EXPENSES) {
+                    if (!expenseTotal[parent]) {expenseTotal[parent] = 0;}
+                    expenseTotal[parent] += amount;
+                    monthlySum += amount;
+                    
+                }else {
+                    if (!incomeTotal[parent]) {incomeTotal[parent] = 0;}
+                    incomeTotal[parent] += amount;
+                    monthlySum += amount; 
+                }
+
+
+                // Add to overall totals
+
+                if(type === constants.EXPENSES) {
+                    if (!totalObject.expense[parent]) {totalObject.expense[parent] = 0;}
+                    totalObject.expense[parent] += amount;
+                }else {
+                    if (!totalObject.income[parent]) {totalObject.income[parent] = 0;}
+                    totalObject.income[parent] += amount;
+                }
+            });
+
+            results.months[month] = {
+                income: incomeTotal,
+                expense: expenseTotal,
+                monthlyTotal: monthlySum,
+            };
+        }
+
+        results.totals = totalObject;
+
+        // Add grand total of all accounts across months
+        results.grandTotal = calculateGrandTotal(totalObject);
+
+        return results;
+    } catch (error) {
+        console.log(error);
+        throw error;   
+    }
+
+};
+
+const calculateGrandTotal = (data) => {
+    let total = 0;
+    if (data.income) {
+        total += Object.values(data.income).reduce((sum, val) => sum + val, 0);
+    }
+    if (data.expense) {
+        total += Object.values(data.expense).reduce((sum, val) => sum + val, 0);
+    }
+
+    return total;
+};
+
+const generateCashFlowPerforma = (accountsTotal) => {
+
+    
 
 
 
-    });
-
-
-
+    return accountsTotal;
 };
 
 
@@ -100,7 +187,7 @@ function parseT12(rawTable) {
             for(let j=0; j<row.length-1; j++) {
                 const cell = row[j];
 
-                if (/total|net/i.test(cell)) {
+                if (/\b(net|total)\b|\b\w*total\b|\bnet\w*\b/i.test(cell)) {
                     break;
                 }
 
@@ -113,12 +200,15 @@ function parseT12(rawTable) {
                 }
 
                 if(j>1){
+                    const amount = Number(cell);
+
+
                     finalArray.push(
                         {
                             type: code > 6000 ? constants.EXPENSES : constants.INCOME,
                             name,
                             month: months[j-2],
-                            amount: cell,
+                            amount: code > 6000 ? -amount : amount,
                             parentAccount,
                         },
                     );

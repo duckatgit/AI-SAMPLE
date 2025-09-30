@@ -12,9 +12,8 @@ const getTransactionByMonth = async (date) => {
 };
 
 // Get chat by ID
-const getAllTransactionsByMonth = async (date) => {
-    // const data = new Date(date);
-    // return await MonthlyTransactionModel.find
+const getAllTransactionsByMonth = async (filter) => {
+    return await MonthlyTransactionModel.findAll({ where: filter });
 };
 
 export default {
