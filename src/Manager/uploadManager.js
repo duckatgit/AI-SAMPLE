@@ -8,7 +8,7 @@ import { responseCode, responseMsg } from '../Common/response.js';
 import generateUniqueId from '../Common/uniqueIdGenerator.js';
 import utils from '../Common/utils.js';
 import uploadHelper from '../Helper/upload.helper.js';
-import { DocumentModel } from '../Model/index.js';
+import { DealsHeaderModel, DocumentModel } from '../Model/index.js';
 import createWeaviateClasses from '../Model/Weaviate/createClass.js';
 import vactorOperations from '../Model/Weaviate/vactorOperations.js';
 import documentRepository from '../Repository/document.repository.js';
@@ -68,7 +68,27 @@ const handleChatUploadshandParsingData = async (files, body, res) => {
         }
 
         if(utils.isBlank(textContant) === false) {
-            sendTasktoWorkers(userId, vactorClassName, textContant);
+            const dealsData = {
+                id: vactorClassName,
+                userId,
+                dealsName: 'Unknown',
+            };
+            utils.updateTimeInObject(constants.FALSE,dealsData); 
+
+            const dealsDBObject = {
+                data: dealsData,
+                model:DealsHeaderModel,
+                type: constants.INSERT,
+            };
+
+            // SaveDeals
+            console.log('Saving new Deal...');
+            await dbOperation.saveOrUpdateOne(dealsDBObject);
+            console.log('Saving new Deal completed.');
+
+            const dealsId = dealsData.id;
+
+            sendTasktoWorkers(dealsId, textContant);
         }
 
         return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.DOCUMENT_UPLOAD_SUCCESS, results);
@@ -172,17 +192,13 @@ const fetchParsedData = async (body, res) => {
 
 } ;
 
-const sendTasktoWorkers = (userId, vactorClassName, textContent) => {
-    const dealsData = {
-        id: vactorClassName,
-        userId,
-    };
-    utils.updateTimeInObject(constants.FALSE,dealsData);    
+const sendTasktoWorkers = (dealsId, textContent) => {
+       
 
     const url = resolve(__dirname, '../Helper/saveDealsWroker.helper.js');
 
     const worker = new Worker( url, {
-        workerData: { dealsData, textContent },
+        workerData: { dealsId, textContent },
     });
 
     worker.on('message', (msg) => console.log(msg));

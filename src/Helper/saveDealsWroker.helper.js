@@ -5,12 +5,13 @@ import { DealsHeaderModel } from '../Model/index.js';
 import aiOperationsHelper from './aiOperations.helper.js';
 import dealsHelper from './deals.helper.js';
 import { parentPort, workerData } from 'node:worker_threads';
+import dealsRepository from '../Repository/deals.repository.js';
 
 (async () => {
     try {
-        const { dealsData, textContent } = workerData;
+        const { dealsId, textContent } = workerData;
         
-        await saveDealsAndDealsItems(dealsData, textContent);
+        await saveDealsAndDealsItems(dealsId, textContent);
         
         parentPort.postMessage({ status: 'success' });
     } catch (err) {
@@ -20,7 +21,7 @@ import { parentPort, workerData } from 'node:worker_threads';
 
 
 
-async function saveDealsAndDealsItems(dealsData, textContent) {
+async function saveDealsAndDealsItems(dealsId, textContent) {
     try {
         console.log('Start of Function...');
 
@@ -36,24 +37,22 @@ async function saveDealsAndDealsItems(dealsData, textContent) {
 
         const parsedObject = JSON.parse(aiObjectStr);
 
-        if(utils.isBlank(parsedObject.PropertyDetails.propertyName) === false) {
+        const dealsData = dealsRepository.getById(dealsId);
+
+        if( dealsData && utils.isBlank(parsedObject.PropertyDetails.propertyName) === false) {
             dealsData.dealsName = parsedObject.PropertyDetails.propertyName;
-        }else {
-            dealsData.dealsName = 'Unknown';
+            
+            const dealsDBObject = {
+                data: dealsData.toJSON(),
+                model:dealsData,
+                type: constants.UPDATE,
+            };
+            
+            // SaveDeals
+            console.log('Updating Deal...');
+            await dbOperation.saveOrUpdateOne(dealsDBObject);
+            console.log('Updating Deal completed.');
         }
-
-        const dealsDBObject = {
-            data: dealsData,
-            model:DealsHeaderModel,
-            type: constants.INSERT,
-        };
-
-        // SaveDeals
-        console.log('Saving new Deal...');
-        await dbOperation.saveOrUpdateOne(dealsDBObject);
-        console.log('Saving new Deal completed.');
-
-        const dealsId = dealsData.id;
         
         console.log('Setting Up Deals Items...');
         const dealsItemsList = dealsHelper.createDealsItemObject(parsedObject, dealsId);

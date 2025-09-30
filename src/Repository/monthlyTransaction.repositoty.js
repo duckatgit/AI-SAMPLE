@@ -1,4 +1,4 @@
-import { MonthlyTransactionModel } from "../Model/index.js";
+import { MonthlyTransactionModel } from '../Model/index.js';
 
 // Get chat by ID
 const getTransactionById = async (id) => {
@@ -13,8 +13,8 @@ const getTransactionByMonth = async (date) => {
 
 // Get chat by ID
 const getAllTransactionsByMonth = async (date) => {
-    const data = new Date(date);
-    return await MonthlyTransactionModel.findOne({ where: { transactionMonth: data} });
+    // const data = new Date(date);
+    // return await MonthlyTransactionModel.find
 };
 
 export default {

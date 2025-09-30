@@ -48,7 +48,7 @@ const generateCashFlow = async(dealsId, startMonth, endMonth) => {
         console.log(month);
 
         const monthlyTxn = await monthlyTransactionRepositoty.getTransactionByMonth(month);
-
+        
 
 
 
