@@ -14,6 +14,8 @@ import vactorOperations from '../Model/Weaviate/vactorOperations.js';
 import documentRepository from '../Repository/document.repository.js';
 import userRepository from '../Repository/user.repository.js';
 import cashFlowHelper from '../Helper/cashFlow.helper.js';
+import aiOperationsHelper from '../Helper/aiOperations.helper.js';
+import dealsHelper from '../Helper/deals.helper.js';
 
 
 const __filename = fileURLToPath(import.meta.url);
@@ -44,7 +46,7 @@ const handleChatUploadshandParsingData = async (files, body, res) => {
         
         const results = [];
         const vactorClassName = generateUniqueId('Deals');
-        let textContant = '';
+        let textContent = '';
 
         await createWeaviateClasses(weaviateClient, vactorClassName);
 
@@ -62,18 +64,34 @@ const handleChatUploadshandParsingData = async (files, body, res) => {
                 await cashFlowHelper.saveFinancialStatement(fileContentObj.textJson, vactorClassName);
             }
             
-            textContant+=fileContentObj.text;
+            textContent+=fileContentObj.text;
 
             results.push({cloudUrl: s3URL, vactorClassName});
         }
 
-        if(utils.isBlank(textContant) === false) {
+        if(utils.isBlank(textContent) === false) {
+
             const dealsData = {
                 id: vactorClassName,
                 userId,
                 dealsName: 'Unknown',
             };
-            utils.updateTimeInObject(constants.FALSE,dealsData); 
+            utils.updateTimeInObject(constants.FALSE,dealsData);
+
+            console.log('Send formattedChunks to OpenAI...');
+
+            const aiResponse = await aiOperationsHelper.getDealsReport(textContent);
+
+            console.log('Response Received From OpenAI...');
+                
+            const aiObjectStr = aiResponse.replace(/```json/i, '').replace(/```/g, '').trim();
+
+            const parsedObject = JSON.parse(aiObjectStr);
+
+            if( dealsData && utils.isBlank(parsedObject.PropertyDetails.propertyName) === false) {
+                dealsData.dealsName = parsedObject.PropertyDetails.propertyName;
+            }
+
 
             const dealsDBObject = {
                 data: dealsData,
@@ -88,7 +106,13 @@ const handleChatUploadshandParsingData = async (files, body, res) => {
 
             const dealsId = dealsData.id;
 
-            sendTasktoWorkers(dealsId, textContant);
+            console.log('Setting Up Deals Items...');
+            const dealsItemsList = dealsHelper.createDealsItemObject(parsedObject, dealsId);
+            
+            console.log('Saving Deals Items...');
+            await dbOperation.saveOrUpdateMany(dealsItemsList);
+            console.log('Saving Deals Items Completed');
+            
         }
 
         return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.DOCUMENT_UPLOAD_SUCCESS, results);
@@ -192,13 +216,13 @@ const fetchParsedData = async (body, res) => {
 
 } ;
 
-const sendTasktoWorkers = (dealsId, textContent) => {
+const sendTasktoWorkers = async (dealsId, parsedObject) => {
        
 
     const url = resolve(__dirname, '../Helper/saveDealsWroker.helper.js');
 
     const worker = new Worker( url, {
-        workerData: { dealsId, textContent },
+        workerData: { dealsId,  parsedObject},
     });
 
     worker.on('message', (msg) => console.log(msg));
