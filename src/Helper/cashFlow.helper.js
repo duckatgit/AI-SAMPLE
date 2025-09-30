@@ -3,6 +3,7 @@ import dbOperation from '../Common/dbOperation.js';
 import generateUniqueId from '../Common/uniqueIdGenerator.js';
 import utils from '../Common/utils.js';
 import { MonthlyTransactionModel } from '../Model/index.js';
+import monthlyTransactionRepositoty from '../Repository/monthlyTransaction.repositoty.js';
 import nativeRepository from '../Repository/native.repository.js';
 
 const saveFinancialStatement = async (textContant, dealsId) => {
@@ -43,10 +44,10 @@ const saveFinancialStatement = async (textContant, dealsId) => {
 const generateCashFlow = async(dealsId, startMonth, endMonth) => {
     const months = utils.getMonthsArray(startMonth, endMonth);
 
-    months.forEach(month => {
+    months.forEach(async (month) => {
         console.log(month);
 
-        
+        const monthlyTxn = await monthlyTransactionRepositoty.getTransactionByMonth(month);
 
 
 
@@ -55,10 +56,6 @@ const generateCashFlow = async(dealsId, startMonth, endMonth) => {
 
 
 
-};
-
-const getAccountsData = async (dealId, parantAccountName, startMonth, endMonth) => {
-    return await nativeRepository.getTransactionListByParantAccNameAndDate(dealId, parantAccountName, startMonth, endMonth);
 };
 
 

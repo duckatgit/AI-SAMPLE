@@ -1,4 +1,5 @@
 import client from '../../../config/weaviate.js';
+import { constants } from '../../Common/constants.js';
 
 
 const createContantObject = (
@@ -50,12 +51,9 @@ const saveDataIntoClass = async (fileData, userId, classId) => {
 
         const dataObj = createContantObject(
             classId,
-            classId,
             fileName,
             fileName,
             fileType,
-            url,
-            count++,
             url,
             count++,
             chunk,
@@ -68,7 +66,6 @@ const saveDataIntoClass = async (fileData, userId, classId) => {
             console.error(`Failed to save chunk #${count} of ${fileName}:`, err.message);
             // continue with next chunk
         }
-
 
     }
 };
@@ -96,7 +93,6 @@ const retrieveRelevantChunks = async (
         let graphqlQuery = client.graphql
             .get()
             .withClassName(className)
-            .withClassName(className)
             .withHybrid({
                 query,
                 alpha: 0.7, // balance semantic vs keyword
@@ -104,10 +100,7 @@ const retrieveRelevantChunks = async (
             .withLimit(5)
             .withFields(`
         about
-        about
         chunk_index
-        content
-        dealId
         content
         dealId
         file_title
@@ -118,16 +111,8 @@ const retrieveRelevantChunks = async (
         url
         userId
         _additional { score }
-        file_type
-        parentCollection
-        title
-        unique_id
-        url
-        userId
-        _additional { score }
       `);
 
-        // Build where filter
         // Build where filter
         const whereFilter = {
             operator: 'And',
@@ -159,25 +144,6 @@ const retrieveRelevantChunks = async (
         //         });
         //     }
         // }
-        // // Add single or multiple URL conditions
-        // if (urls) {
-        //     if (Array.isArray(urls)) {
-        //         whereFilter.operands.push({
-        //             operator: 'Or',
-        //             operands: urls.map((u) => ({
-        //                 operator: 'Equal',
-        //                 path: ['url'],
-        //                 valueString: u,
-        //             })),
-        //         });
-        //     } else {
-        //         whereFilter.operands.push({
-        //             operator: 'Equal',
-        //             path: ['url'],
-        //             valueString: urls,
-        //         });
-        //     }
-        // }
 
         graphqlQuery = graphqlQuery.withWhere(whereFilter);
 
@@ -188,10 +154,7 @@ const retrieveRelevantChunks = async (
         docs.sort((a, b) => b._additional.score - a._additional.score);
 
         // Combine content of top 5
-
-        // Combine content of top 5
         const context = docs.slice(0, 5).map(c => c.content).join('\n---\n');
-
 
         return context;
     } catch (err) {
@@ -199,7 +162,6 @@ const retrieveRelevantChunks = async (
         throw err;
     }
 };
-
 
 
 /**
