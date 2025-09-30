@@ -1,12 +1,9 @@
-import dbOperation from '../Common/dbOperation.js';
 import { responseCode, responseMsg } from '../Common/response.js';
 import utils from '../Common/utils.js';
-import aiOperationsHelper from '../Helper/aiOperations.helper.js';
+import cashFlowHelper from '../Helper/cashFlow.helper.js';
 import dealsHelper from '../Helper/deals.helper.js';
-import vactorOperations from '../Model/Weaviate/vactorOperations.js';
 import dealsRepository from '../Repository/deals.repository.js';
 import userRepository from '../Repository/user.repository.js';
-import chatManager from './chatManager.js';
 
 const getDealData = async (body, res) => {
     
@@ -63,4 +60,20 @@ const fetchDealsList = async (body, res) => {
     }
 };
 
-export default {getDealData, fetchDealsList};
+const fetchCashFlow = async (body, res) => {
+    const {dealsId, userId, startMonth, endMonth}  = body;
+
+    // try {
+    //     const result = await cashFlowHelper.generateCashFlow(dealsId,startMonth, endMonth);
+
+    //     return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.SUCCESS, result);
+
+    // } catch (error) {
+    //     console.error(error);
+    //     return utils.sendFailedResponse(res, responseCode.INTERNAL_SERVER_ERROR, responseMsg.INTERNAL_SERVER_ERROR);
+    // }
+};
+
+
+
+export default {getDealData, fetchDealsList, fetchCashFlow};

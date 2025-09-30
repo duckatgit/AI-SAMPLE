@@ -16,11 +16,20 @@ export const constants = {
     OTHER: 'OTHER',
     INCOME: 'INCOME',
     EXPENSES: 'EXPENSES',
+    LOCAL: 'LOCAL',
     PASSWORD_EXPIRE: 60 * 60 * 1000,
     ALLOWED_FILE_UPLOADS: ['application/pdf', 
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 
         'application/vnd.ms-excel', 
         'application/csv', 
         'text/csv',
+    ],
+
+    CASH_FLOW_PERFORMA: [
+        'TENANT GROSS POTENTIAL',
+        'HAP VOUCHER RENT',
+        'LOSS/GAIN TO LEASE',
+        'Less: VACANCY',
+        
     ],
 };

@@ -40,23 +40,25 @@ const saveFinancialStatement = async (textContant, dealsId) => {
  * @param {Array} rows - array of transaction objects from SQL
  * @returns {Object} cashFlow - aggregated cash flow by month and type
  */
-const generateCashFlow = async(dealId, startMonth, endMonth) => {
-    const parantAccountArray = await nativeRepository.getParentAccountList(dealId);
+const generateCashFlow = async(dealsId, startMonth, endMonth) => {
+    const parantAccountArray = await nativeRepository.getParentAccountList(dealsId);
 
     for(const parantObj of parantAccountArray) {
         const parantAccountName = parantObj.parentAccountName;
         const type = parantObj.type;
 
+        const accountObject = await getAccountsData(dealsId, parantAccountName, startMonth, endMonth);
 
+        console.log(accountObject);
 
     }
 
     
-}
+};
 
-const getAccountsData = async () => {
-
-}
+const getAccountsData = async (dealId, parantAccountName, startMonth, endMonth) => {
+    return await nativeRepository.getTransactionListByParantAccNameAndDate(dealId, parantAccountName, startMonth, endMonth);
+};
 
 
 /**

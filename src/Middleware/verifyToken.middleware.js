@@ -2,15 +2,21 @@ import jwt from 'jsonwebtoken';
 import environment from '../../config/environment.js';
 import { responseCode, responseMsg } from '../Common/response.js';
 import utils from '../Common/utils.js';
+import { constants } from '../Common/constants.js';
 
 // eslint-disable-next-line no-undef
 const JWT_SECRET = environment.JWT_SECRET;
+const APP_ENV = environment.APP_ENV;
 
 /**
  * Express middleware to verify JWT token.
  * Looks for token in Authorization header: "Bearer <token>"
  */
 function verifyJWT(req, res, next) {
+    if(APP_ENV === constants.LOCAL) {
+        next();
+    }
+
     try {
         const authHeader = req.headers['authorization'];
         if (!authHeader) {

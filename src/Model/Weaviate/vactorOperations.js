@@ -1,9 +1,7 @@
 import client from '../../../config/weaviate.js';
-import { constants } from '../../Common/constants.js';
 
 
 const createContantObject = (
-    dealId = '',
     dealId = '',
     title = '',
     docName = '',
@@ -17,7 +15,6 @@ const createContantObject = (
     const { parentFolder = '', documentSummary = '', uniqueId = '' } = options;
 
     return {
-        dealId: String(dealId),
         dealId: String(dealId),
         title: title?.trim() || 'Untitled',
         parentCollection: parentFolder,
@@ -35,7 +32,6 @@ const createContantObject = (
 
 const saveDataIntoClass = async (fileData, userId, classId) => {
   
-    const { fileName, fileType, text, url } = fileData;
     const { fileName, fileType, text, url } = fileData;
     const className = classId;
 
@@ -95,8 +91,6 @@ const retrieveRelevantChunks = async (
     query,
     dealId,
     className,
-    dealId,
-    className,
 ) => {
     try {
         let graphqlQuery = client.graphql
@@ -105,7 +99,6 @@ const retrieveRelevantChunks = async (
             .withClassName(className)
             .withHybrid({
                 query,
-                alpha: 0.7, // balance semantic vs keyword
                 alpha: 0.7, // balance semantic vs keyword
             })
             .withLimit(5)
@@ -141,8 +134,6 @@ const retrieveRelevantChunks = async (
             operands: [
                 {
                     operator: 'Equal',
-                    path: ['dealId'],
-                    valueString: dealId,
                     path: ['dealId'],
                     valueString: dealId,
                 },
@@ -192,7 +183,6 @@ const retrieveRelevantChunks = async (
 
         const response = await graphqlQuery.do();
         const docs = response?.data?.Get?.[className] || [];
-        const docs = response?.data?.Get?.[className] || [];
 
         // Sort by relevance
         docs.sort((a, b) => b._additional.score - a._additional.score);
@@ -206,7 +196,6 @@ const retrieveRelevantChunks = async (
         return context;
     } catch (err) {
         console.error('Weaviate retrieval error:', err);
-        throw err;
         throw err;
     }
 };

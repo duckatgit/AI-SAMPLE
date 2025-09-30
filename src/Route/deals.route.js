@@ -8,6 +8,10 @@ dealsRoute.post('/getDealsList', verifyToken, dealsController.getDealsList);
 
 dealsRoute.post('/getDealDetails', verifyToken, dealsController.getDealData);
 
+dealsRoute.post('/getCashFlow', verifyToken, dealsController.getCashFlow);
+
+
+
 
 export default dealsRoute;
 

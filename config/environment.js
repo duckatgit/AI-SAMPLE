@@ -2,6 +2,7 @@
 import dotenv from 'dotenv/config';
 
 const environment = {
+    APP_ENV: process.env.APP_ENV,
     DB_SERVER_HOST: process.env.DB_SERVER_HOST,
     DB_SERVER_PORT: process.env.DB_SERVER_PORT,
     DB_USERNAME: process.env.DB_USERNAME,

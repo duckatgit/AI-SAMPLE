@@ -178,37 +178,13 @@ const sendTasktoWorkers = (userId, vactorClassName, textContent) => {
         userId,
     };
     utils.updateTimeInObject(constants.FALSE,dealsData);    
-        return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.DOCUMENT_UPLOAD_SUCCESS, results);
-    } catch (error) {
-        console.error(error);
-        return utils.sendFailedResponse(res, responseCode.INTERNAL_SERVER_ERROR, responseMsg.INTERNAL_SERVER_ERROR);
-    }
 
-} ;
-
-const sendTasktoWorkers = (userId, vactorClassName, textContent) => {
-    const dealsData = {
-        id: vactorClassName,
-        userId,
-    };
-    utils.updateTimeInObject(constants.FALSE,dealsData);    
-
-    const url = resolve(__dirname, '../Helper/saveDealsWroker.helper.js');
     const url = resolve(__dirname, '../Helper/saveDealsWroker.helper.js');
 
     const worker = new Worker( url, {
         workerData: { dealsData, textContent },
     });
-    const worker = new Worker( url, {
-        workerData: { dealsData, textContent },
-    });
 
-    worker.on('message', (msg) => console.log(msg));
-    worker.on('error', (err) => console.error(err));
-    worker.on('exit', (code) => {
-        if (code !== 0) {console.error(`Worker stopped with exit code ${code}`);}
-    });
-};
     worker.on('message', (msg) => console.log(msg));
     worker.on('error', (err) => console.error(err));
     worker.on('exit', (code) => {

@@ -37,8 +37,25 @@ const getDealsList = async (req, res) => {
     }
 };
 
+const getCashFlow = async (req, res) => {
+    // try {
+    //     console.log(`request received from ${req.originalUrl}, METHOD: ${req.method}: ${JSON.stringify(req.body)}`);
+
+    //     if (!req) {
+    //         return utils.sendFailedResponse(res, responseCode.BAD_REQUEST, responseMsg.BAD_REQUEST);
+    //     }
+
+    //     const resObj = await dealsManager.fetchCashFlow(req.body, res);
+
+    //     return resObj;
+    // } catch (error) {
+    //     console.error(error);
+    //     return utils.sendFailedResponse(res, responseCode.INTERNAL_SERVER_ERROR, responseMsg.INTERNAL_SERVER_ERROR);
+    // }
+};
 
 
 
 
-export default {getDealData, getDealsList};
+
+export default {getDealData, getDealsList, getCashFlow};

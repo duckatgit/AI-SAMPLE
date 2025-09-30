@@ -7,7 +7,6 @@ import pdfParser from 'pdf-parse/lib/pdf-parse.js';
 import axios from 'axios';
 import { constants } from '../Common/constants.js';
 import aiOperationsHelper from './aiOperations.helper.js';
-import aiOperationsHelper from './aiOperations.helper.js';
 
 
 const fetchFileContents = async (file) => {
@@ -113,7 +112,7 @@ const saveFilesToS3 = async(file) => {
             ACL: 'public-read',
         };
 
-        const response = await s3.send(new PutObjectCommand(uploadParams));
+        await s3.send(new PutObjectCommand(uploadParams));
 
         const s3Url = `${S3_BASE}/${fileName}`;
 
