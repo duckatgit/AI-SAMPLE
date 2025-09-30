@@ -15,6 +15,7 @@ const APP_ENV = environment.APP_ENV;
 function verifyJWT(req, res, next) {
     if(APP_ENV === constants.LOCAL) {
         next();
+        return;
     }
 
     try {
@@ -22,8 +23,6 @@ function verifyJWT(req, res, next) {
         if (!authHeader) {
             return utils.sendFailedResponse(res, responseCode.BAD_REQUEST, responseMsg.AUTH_HEADER_MISSING);
         }
-
-        console.log('>>>>>>>>>>>>>>authHeader: ', authHeader);
 
         const parts = authHeader.split(' ');
         if (parts.length !== 2 || parts[0] !== 'Bearer') {

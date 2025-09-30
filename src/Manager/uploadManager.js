@@ -64,7 +64,7 @@ const handleChatUploadshandParsingData = async (files, body, res) => {
             
             textContant+=fileContentObj.text;
 
-            // results.push({cloudUrl: s3URL, vactorClassName});
+            results.push({cloudUrl: s3URL, vactorClassName});
         }
 
         if(utils.isBlank(textContant) === false) {

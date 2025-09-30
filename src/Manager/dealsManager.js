@@ -63,15 +63,15 @@ const fetchDealsList = async (body, res) => {
 const fetchCashFlow = async (body, res) => {
     const {dealsId, userId, startMonth, endMonth}  = body;
 
-    // try {
-    //     const result = await cashFlowHelper.generateCashFlow(dealsId,startMonth, endMonth);
+    try {
+        const result = await cashFlowHelper.generateCashFlow(dealsId,startMonth, endMonth);
 
-    //     return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.SUCCESS, result);
+        return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.SUCCESS, result);
 
-    // } catch (error) {
-    //     console.error(error);
-    //     return utils.sendFailedResponse(res, responseCode.INTERNAL_SERVER_ERROR, responseMsg.INTERNAL_SERVER_ERROR);
-    // }
+    } catch (error) {
+        console.error(error);
+        return utils.sendFailedResponse(res, responseCode.INTERNAL_SERVER_ERROR, responseMsg.INTERNAL_SERVER_ERROR);
+    }
 };
 
 

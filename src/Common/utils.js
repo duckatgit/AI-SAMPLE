@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import crypto from 'crypto';
 import jwt from 'jsonwebtoken';
 import environment from '../../config/environment.js';
+import dayjs from 'dayjs';
 
 const utils = {
     sendSuccssResponse: (res, statusCode, message, data) => {
@@ -26,9 +27,9 @@ const utils = {
     },
 
     generateJWTToken: (payload) => {
-        // eslint-disable-next-line no-undef
+         
         const JWT_SECRET = environment.JWT_SECRET;
-        // eslint-disable-next-line no-undef
+         
         const JWC_EXPIRE_TIME = environment.JWC_EXPIRE_TIME;
 
 
@@ -42,7 +43,7 @@ const utils = {
     },
 
     verifyJWTToken: (token) => {
-        // eslint-disable-next-line no-undef
+         
         const JWT_SECRET = environment.JWT_SECRET;
         try {
             let docodedJWT = null;
@@ -80,7 +81,7 @@ const utils = {
 
     hashPassword: async (password) => {
         try {
-            // eslint-disable-next-line no-undef
+             
             const salt = await bcrypt.genSalt(Number(environment.SALT_ROUNDS));
             const hashedPassword = await bcrypt.hash(password, salt);
             return hashedPassword;
@@ -152,6 +153,19 @@ const utils = {
 
         const regex = new RegExp(`^${localPart}@(?:${domainLabel}\\.)+${tld}$`);
         return regex.test(email);
+    },
+
+    getMonthsArray: (startMonth, endMonth) => {
+        const start = dayjs(startMonth);
+        const end = dayjs(endMonth);
+        const months = [];
+        let cursor = start.clone();
+        while (cursor.isBefore(end) || cursor.isSame(end, 'month')) {
+            months.push(cursor.format('YYYY-MM'));
+            cursor = cursor.add(1, 'month');
+        }
+
+        return months;
     },
 
 };

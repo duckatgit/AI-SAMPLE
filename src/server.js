@@ -1,6 +1,6 @@
 import cors from 'cors';
 import express from 'express';
-import { connectToDB, sequelize } from '../config/db.js';
+import { connectToDB } from '../config/db.js';
 import environment from '../config/environment.js';
 import { AllRoutes } from './Route/allRoutes.route.js';
 

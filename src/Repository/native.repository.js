@@ -41,7 +41,7 @@ const getTransactionListByParantAccNameAndDate = async (dealsId, parentAccountNa
         endMonth,
     };
     
-    const [result] = await sequelize.query(query, {
+    const result = await sequelize.query(query, {
         replacements: params, // safely binds values
         type: sequelize.QueryTypes.SELECT,
     });
@@ -52,13 +52,13 @@ const getTransactionListByParantAccNameAndDate = async (dealsId, parentAccountNa
 const getParentAccountList = async(dealsId) => {
     let query = 'SELECT DISTINCT parentAccountName, type FROM monthlyTransaction ';
     query += 'WHERE dealsId = :dealsId AND parentAccountName IS NOT NULL ';
-    query += 'ORDER BY type; ';
+    query += 'ORDER BY type DESC, parentAccountName; ';
 
     const params = {
         dealsId,
     };
     
-    const [result] = await sequelize.query(query, {
+    const result = await sequelize.query(query, {
         replacements: params, // safely binds values
         type: sequelize.QueryTypes.SELECT,
     });
