@@ -30,13 +30,8 @@ build/
 jspm_packages/
 
 # Environment files
-.env
-.env.test
-.env.production
-.env.development
 
 # IDEs and editors
-.vscode/
 .idea/
 *.suo
 *.ntvs*
@@ -63,3 +58,8 @@ yarn.lock.*
 
 # PM2 logs
 .pm2/logs
+branch_structure.json
+temp_auto_push.bat
+temp_interactive_push.bat
+.gitignore
+config.bat

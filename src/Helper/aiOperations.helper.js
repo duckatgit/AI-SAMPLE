@@ -79,7 +79,7 @@ Instructions:
 }; 
 
 const getFileDetails = async (fileContent, fineName) => {
-    const natureEnum = ['FINANCIAL STATEMENT', 'LEGAL', 'MEMORANDUM', 'RENT ROLL','OTHER'];
+    const natureEnum = ['T12', 'FINANCIAL STATEMENT', 'LEGAL', 'MEMORANDUM', 'RENT ROLL','OTHER'];
 
 
     const prompt = `

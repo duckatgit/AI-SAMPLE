@@ -10,6 +10,7 @@ export const constants = {
     USER: 'USER',
     ASSISTANT: 'ASSISTANT',
     FINANCIAL_STATEMENT: 'FINANCIAL STATEMENT',
+    T12: 'T12',
     LEGAL: 'LEGAL',
     MEMORANDUM: 'MEMORANDUM',
     RENT_ROLL: 'RENT ROLL',

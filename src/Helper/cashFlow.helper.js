@@ -4,6 +4,7 @@ import generateUniqueId from '../Common/uniqueIdGenerator.js';
 import utils from '../Common/utils.js';
 import { MonthlyTransactionModel } from '../Model/index.js';
 import monthlyTransactionRepositoty from '../Repository/monthlyTransaction.repositoty.js';
+import nativeRepository from '../Repository/native.repository.js';
 
 const saveFinancialStatement = async (textContant, dealsId) => {
     const parsedData = parseT12(textContant);
@@ -35,12 +36,25 @@ const saveFinancialStatement = async (textContant, dealsId) => {
     console.log('all Account Saved');
 };
 
-const generateCashFlow = async (dealsId, startMonth, endMonth) => {
-    const accountsTotal = await generateMonthWiseTotal(dealsId, startMonth, endMonth);
-    
-    const cashFlowPerforma = await generateCashFlowPerforma(accountsTotal);
+const generateCashFlow = async (dealsId, period) => {
+    const accountsTotal = await generateMonthWiseTotal(dealsId, period);
 
-    return cashFlowPerforma;
+    return accountsTotal;
+};
+
+const getMonthsList = async (dealsId, period) => {
+    const allMonthsArray = await nativeRepository.getAccountMonthsList(dealsId);
+
+    if(allMonthsArray.length < period) {
+        throw new Error("The specified period length exceeds the available data range.");
+    }
+
+    const monthsList = [];
+    for(let i=0; i<period; i++) {
+        monthsList.push(allMonthsArray[i]['transactionMonth']);
+    }
+
+    return monthsList;
 };
 
 /**
@@ -48,9 +62,7 @@ const generateCashFlow = async (dealsId, startMonth, endMonth) => {
  * @param {Array} rows - array of transaction objects from SQL
  * @returns {Object} cashFlow - aggregated cash flow by month and type
  */
-const generateMonthWiseTotal = async(dealsId, startMonth, endMonth) => {
-    const months = utils.getMonthsArray(startMonth, endMonth);
-
+const generateMonthWiseTotal = async(dealsId, period) => {
     const results = {
         months: {}, // monthly breakdown
         totals: {},  // overall totals per parentAccount
@@ -61,15 +73,22 @@ const generateMonthWiseTotal = async(dealsId, startMonth, endMonth) => {
         expense: {},
     };
 
+    let incomeGrandTotal = 0;
+    let expenseGrandTotal = 0;
+
     try {
+
+        const months = await getMonthsList(dealsId, period);
 
         for(const month of months) {
             const incomeTotal = {};
             const expenseTotal = {};
+            let incomeTotalMonth = 0;
+            let expenseTotalMonth = 0;
             let monthlySum = 0;
 
             const filter = {
-                transactionMonth: `${month}-01`,
+                transactionMonth: month,
                 dealsId,
             };
 
@@ -85,11 +104,13 @@ const generateMonthWiseTotal = async(dealsId, startMonth, endMonth) => {
                     if (!expenseTotal[parent]) {expenseTotal[parent] = 0;}
                     expenseTotal[parent] += amount;
                     monthlySum += amount;
+                    expenseTotalMonth += amount; 
                     
                 }else {
                     if (!incomeTotal[parent]) {incomeTotal[parent] = 0;}
                     incomeTotal[parent] += amount;
-                    monthlySum += amount; 
+                    monthlySum += amount;
+                    incomeTotalMonth += amount; 
                 }
 
 
@@ -104,17 +125,26 @@ const generateMonthWiseTotal = async(dealsId, startMonth, endMonth) => {
                 }
             });
 
+            incomeTotal['total'] = incomeTotalMonth;
+            expenseTotal['total'] = expenseTotalMonth;
+
+            incomeGrandTotal += incomeTotalMonth;
+            expenseGrandTotal += expenseTotalMonth;
+
             results.months[month] = {
                 income: incomeTotal,
                 expense: expenseTotal,
-                monthlyTotal: monthlySum,
+                netOperatingIncome: monthlySum,
             };
         }
+
+        totalObject.income['total'] = incomeGrandTotal;
+        totalObject.expense['total'] = expenseGrandTotal;
 
         results.totals = totalObject;
 
         // Add grand total of all accounts across months
-        results.grandTotal = calculateGrandTotal(totalObject);
+        results.grandTotal = incomeGrandTotal+expenseGrandTotal;
 
         return results;
     } catch (error) {
@@ -122,27 +152,6 @@ const generateMonthWiseTotal = async(dealsId, startMonth, endMonth) => {
         throw error;   
     }
 
-};
-
-const calculateGrandTotal = (data) => {
-    let total = 0;
-    if (data.income) {
-        total += Object.values(data.income).reduce((sum, val) => sum + val, 0);
-    }
-    if (data.expense) {
-        total += Object.values(data.expense).reduce((sum, val) => sum + val, 0);
-    }
-
-    return total;
-};
-
-const generateCashFlowPerforma = (accountsTotal) => {
-
-    
-
-
-
-    return accountsTotal;
 };
 
 

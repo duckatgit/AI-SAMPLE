@@ -61,16 +61,23 @@ const fetchDealsList = async (body, res) => {
 };
 
 const fetchCashFlow = async (body, res) => {
-    const {dealsId, userId, startMonth, endMonth}  = body;
+    const {dealsId, userId, period}  = body;
 
     try {
-        const result = await cashFlowHelper.generateCashFlow(dealsId,startMonth, endMonth);
+
+        const existingUser = await userRepository.getUserById(userId);
+        
+        if (!existingUser) {
+            return utils.sendFailedResponse(res, responseCode.NOT_FOUND, responseMsg.USER_NOT_FOUND);
+        }
+
+        const result = await cashFlowHelper.generateCashFlow(dealsId,period);
 
         return utils.sendSuccssResponse(res, responseCode.SUCCESS, responseMsg.SUCCESS, result);
 
     } catch (error) {
-        console.error(error);
-        return utils.sendFailedResponse(res, responseCode.INTERNAL_SERVER_ERROR, responseMsg.INTERNAL_SERVER_ERROR);
+        console.error(error.message);
+        return utils.sendFailedResponse(res, responseCode.INTERNAL_SERVER_ERROR, error.message);
     }
 };
 

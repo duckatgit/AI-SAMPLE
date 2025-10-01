@@ -49,10 +49,10 @@ const getTransactionListByParantAccNameAndDate = async (dealsId, parentAccountNa
     return result || null;
 };
 
-const getParentAccountList = async(dealsId) => {
-    let query = 'SELECT DISTINCT parentAccountName, type FROM monthlyTransaction ';
-    query += 'WHERE dealsId = :dealsId AND parentAccountName IS NOT NULL ';
-    query += 'ORDER BY type DESC, parentAccountName; ';
+const getAccountMonthsList = async(dealsId) => {
+    let query = 'SELECT DISTINCT transactionMonth FROM monthlyTransaction ';
+    query += 'WHERE dealsId = :dealsId AND transactionMonth IS NOT NULL ';
+    query += 'ORDER BY transactionMonth; ';
 
     const params = {
         dealsId,
@@ -71,5 +71,5 @@ const getParentAccountList = async(dealsId) => {
 export default {
     getlatestChatByDealsId,
     getTransactionListByParantAccNameAndDate,
-    getParentAccountList,
+    getAccountMonthsList,
 };

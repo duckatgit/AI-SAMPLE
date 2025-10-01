@@ -60,7 +60,7 @@ const handleChatUploadshandParsingData = async (files, body, res) => {
 
             await vactorOperations.saveDataIntoClass(fileContentObj, userId, vactorClassName);
 
-            if(fileContentObj.purpose.nature === constants.FINANCIAL_STATEMENT) {
+            if(fileContentObj.purpose.nature === constants.T12) {
                 await cashFlowHelper.saveFinancialStatement(fileContentObj.textJson, vactorClassName);
             }
             
